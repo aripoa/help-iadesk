@@ -1,0 +1,84 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, buildUrl } from "@shared/routes";
+import { type InsertTicket, type InsertTicketMessage, type Ticket } from "@shared/schema";
+
+// Helper for typed API fetch
+async function fetchApi<T>(url: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(url, { ...options, credentials: "include" });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || res.statusText);
+  }
+  return res.json();
+}
+
+// === QUERIES ===
+
+export function useTickets(filters?: { status?: string; priority?: string; assignedToId?: string }) {
+  const url = filters 
+    ? `${api.tickets.list.path}?${new URLSearchParams(filters as any).toString()}`
+    : api.tickets.list.path;
+
+  return useQuery({
+    queryKey: [api.tickets.list.path, filters],
+    queryFn: () => fetchApi<Ticket[]>(url),
+  });
+}
+
+export function useTicket(id: number) {
+  return useQuery({
+    queryKey: [api.tickets.get.path, id],
+    queryFn: () => {
+      const url = buildUrl(api.tickets.get.path, { id });
+      return fetchApi<Ticket & { messages: any[] }>(url);
+    },
+    enabled: !!id,
+  });
+}
+
+// === MUTATIONS ===
+
+export function useCreateTicket() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: InsertTicket) => {
+      const validated = api.tickets.create.input.parse(data);
+      return fetchApi<Ticket>(api.tickets.create.path, {
+        method: api.tickets.create.method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(validated),
+      });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.tickets.list.path] }),
+  });
+}
+
+export function useUpdateTicket() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...updates }: { id: number } & Partial<InsertTicket>) => {
+      const validated = api.tickets.update.input.parse(updates);
+      const url = buildUrl(api.tickets.update.path, { id });
+      return fetchApi<Ticket>(url, {
+        method: api.tickets.update.method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(validated),
+      });
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: [api.tickets.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.tickets.get.path, variables.id] });
+    },
+  });
+}
+
+export function useAnalyzeTicket() {
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const url = buildUrl(api.tickets.analyze.path, { id });
+      return fetchApi<{ sentiment: number; summary: string; suggestedResponse: string }>(url, {
+        method: api.tickets.analyze.method,
+      });
+    },
+  });
+}
