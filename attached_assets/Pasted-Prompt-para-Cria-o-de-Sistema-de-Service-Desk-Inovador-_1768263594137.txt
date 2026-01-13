@@ -1,0 +1,38 @@
+Prompt para Criação de Sistema de Service Desk Inovador
+ 
+Objetivo: Desenvolver uma plataforma de controle de chamados (Help Desk/Service Desk) que supere as limitações das ferramentas tradicionais (como automação por palavras-chave e silos de informação) através de IA generativa contextual e design focado no usuário.
++4
+ 
+1. Arquitetura de Inteligência (Core)
+ 
+IA Generativa Contextual: O sistema não deve depender de regras rígidas de palavras-chave. Deve utilizar IA para entender a intenção, o sentimento e o contexto real do cliente, aprendendo dinamicamente com o histórico de conversas e documentos internos (Google Docs, Notion, SharePoint).
++4
+ 
+ 
+Gestão de Conhecimento Autônoma: Identificar automaticamente lacunas na base de conhecimento e sugerir atualizações baseadas em tickets resolvidos com sucesso, evitando o "cemitério digital" de artigos obsoletos.
++1
+ 
+ 
+Resolução Proativa: Monitorar padrões de comportamento para identificar riscos de churn ou falhas técnicas antes mesmo do primeiro contato do cliente.
+ 
+2. Experiência do Usuário (UX/UI)
+ 
+Design Minimalista e Mobile-First: Interface intuitiva que dispense treinamentos complexos, focando na redução da curva de aprendizado observada em concorrentes.
++2
+ 
+ 
+Omnicanalidade Real: Unificar WhatsApp, Telegram, E-mail, Chat e Redes Sociais em uma única linha do tempo, garantindo que o atendente veja o histórico completo, independentemente de onde o contato começou.
++1
+ 
+3. Funcionalidades de Automação e Analytics
+ 
+Autoatendimento Inteligente: Chatbots capazes de resolver autonomamente mais de 70% dos casos, com escalonamento inteligente para humanos apenas em situações complexas.
++1
+ 
+ 
+Analytics Preditivo: Painéis que não apenas relatam o volume passado, mas predizem problemas futuros, recomendam melhorias operacionais e alertam sobre padrões de insatisfação em tempo real.
++2
+ 
+4. Implementação e Modelo de Negócio
+ 
+Setup Zero-Friction: O sistema deve permitir migração automática de dados e configuração completa em minutos ou horas, sem necessidade de especialistas técnicos.
