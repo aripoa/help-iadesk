@@ -7,7 +7,9 @@ import { useAuth } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import Tickets from "@/pages/Tickets";
+import TicketDetail from "@/pages/TicketDetail";
 import KnowledgeBase from "@/pages/KnowledgeBase";
+import Settings from "@/pages/Settings";
 import Landing from "@/pages/Landing";
 import { Loader2 } from "lucide-react";
 
@@ -29,8 +31,10 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/tickets/:id" component={TicketDetail} />
       <Route path="/tickets" component={Tickets} />
       <Route path="/knowledge" component={KnowledgeBase} />
+      <Route path="/settings" component={Settings} />
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>

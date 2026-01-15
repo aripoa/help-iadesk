@@ -89,3 +89,8 @@ export type InsertKnowledgeDoc = z.infer<typeof insertKnowledgeDocSchema>;
 // API Types
 export type CreateTicketRequest = InsertTicket;
 export type UpdateTicketRequest = Partial<InsertTicket>;
+
+
+
+
+

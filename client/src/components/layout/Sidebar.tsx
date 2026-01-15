@@ -24,7 +24,7 @@ export function Sidebar() {
   return (
     <div className="hidden md:flex flex-col w-64 h-screen bg-background border-r border-border fixed left-0 top-0 z-30">
       <div className="p-6">
-        <div className="flex items-center gap-3 mb-8">
+        <div className="flex items-center gap-3 mb-8" style={{ color: 'rgba(228, 1, 13, 1)', backgroundColor: 'rgba(199, 182, 0, 1)' }}>
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
             <Ticket className="w-5 h-5 text-white" />
           </div>
@@ -57,7 +57,7 @@ export function Sidebar() {
             {user?.profileImageUrl ? (
               <img src={user.profileImageUrl} alt="Profile" className="w-full h-full object-cover" />
             ) : (
-              <UserCircle className="w-6 h-6 text-muted-foreground" />
+              <UserCircle className="w-6 h-6 text-muted-foreground invisible" />
             )}
           </div>
           <div className="flex-1 min-w-0">

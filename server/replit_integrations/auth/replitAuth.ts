@@ -10,9 +10,13 @@ import { authStorage } from "./storage";
 
 const getOidcConfig = memoize(
   async () => {
+    const replId = process.env.REPL_ID;
+    if (!replId) {
+      throw new Error("REPL_ID not configured. Replit authentication is disabled.");
+    }
     return await client.discovery(
       new URL(process.env.ISSUER_URL ?? "https://replit.com/oidc"),
-      process.env.REPL_ID!
+      replId
     );
   },
   { maxAge: 3600 * 1000 }
@@ -27,6 +31,11 @@ export function getSession() {
     ttl: sessionTtl,
     tableName: "sessions",
   });
+  // Use secure cookies only in production or when using Replit Auth
+  // In development (mock auth), allow insecure cookies for HTTP
+  const isProduction = process.env.NODE_ENV === "production";
+  const useSecureCookies = isProduction || !!process.env.REPL_ID;
+  
   return session({
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
@@ -34,7 +43,7 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: true,
+      secure: useSecureCookies,
       maxAge: sessionTtl,
     },
   });
@@ -60,11 +69,72 @@ async function upsertUser(claims: any) {
   });
 }
 
+// Mock authentication for development
+const DEMO_USER_ID = "demo-user";
+
+async function ensureDemoUser() {
+  try {
+    const existingUser = await authStorage.getUser(DEMO_USER_ID);
+    if (!existingUser) {
+      await authStorage.upsertUser({
+        id: DEMO_USER_ID,
+        email: "demo@example.com",
+        firstName: "Demo",
+        lastName: "User",
+        profileImageUrl: null,
+      });
+      console.log("Demo user created for development");
+    }
+  } catch (error) {
+    console.error("Error creating demo user:", error);
+  }
+}
+
 export async function setupAuth(app: Express) {
   app.set("trust proxy", 1);
   app.use(getSession());
   app.use(passport.initialize());
   app.use(passport.session());
+
+  // Mock authentication for development when REPL_ID is not configured
+  if (!process.env.REPL_ID) {
+    console.warn("REPL_ID not configured. Using mock authentication for development.");
+    
+    // Ensure demo user exists in database
+    await ensureDemoUser();
+    
+    // Setup passport serialization for mock auth
+    passport.serializeUser((user: Express.User, cb) => cb(null, user));
+    passport.deserializeUser((user: Express.User, cb) => cb(null, user));
+    
+    // Mock login route
+    app.get("/api/login", async (req, res) => {
+      const demoUser = {
+        id: DEMO_USER_ID,
+        claims: {
+          sub: DEMO_USER_ID,
+          email: "demo@example.com",
+          first_name: "Demo",
+          last_name: "User",
+        },
+      };
+      req.login(demoUser, (err) => {
+        if (err) {
+          return res.status(500).json({ message: "Login failed" });
+        }
+        res.redirect("/");
+      });
+    });
+    
+    // Mock logout route
+    app.get("/api/logout", (req, res) => {
+      req.logout(() => {
+        res.redirect("/");
+      });
+    });
+    
+    return;
+  }
 
   const config = await getOidcConfig();
 
@@ -131,6 +201,15 @@ export async function setupAuth(app: Express) {
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
+  // Mock authentication mode (when REPL_ID is not configured)
+  if (!process.env.REPL_ID) {
+    if (req.isAuthenticated() && req.user) {
+      return next();
+    }
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  // Replit authentication mode
   const user = req.user as any;
 
   if (!req.isAuthenticated() || !user.expires_at) {

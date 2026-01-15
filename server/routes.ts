@@ -8,10 +8,16 @@ import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerImageRoutes } from "./replit_integrations/image";
 import OpenAI from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
+const getOpenAI = () => {
+  const apiKey = process.env.AI_INTEGRATIONS_OPENAI_API_KEY;
+  if (!apiKey || apiKey === "sk-dummy-key-for-development") {
+    return null;
+  }
+  return new OpenAI({
+    apiKey,
+    baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+  });
+};
 
 export async function registerRoutes(
   httpServer: Server,
@@ -69,7 +75,11 @@ export async function registerRoutes(
     
     try {
       // Analyze using OpenAI
-      const response = await openai.chat.completions.create({
+      const openaiClient = getOpenAI();
+      if (!openaiClient) {
+        return res.status(503).json({ message: "OpenAI API key not configured" });
+      }
+      const response = await openaiClient.chat.completions.create({
         model: "gpt-5.1",
         messages: [
           { role: "system", content: "Analyze the ticket and provide sentiment score (-100 to 100), a brief summary, and a suggested response for the agent. Return JSON." },
