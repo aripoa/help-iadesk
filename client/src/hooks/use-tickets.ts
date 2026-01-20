@@ -14,9 +14,23 @@ async function fetchApi<T>(url: string, options?: RequestInit): Promise<T> {
 
 // === QUERIES ===
 
-export function useTickets(filters?: { status?: string; priority?: string; assignedToId?: string }) {
-  const url = filters 
-    ? `${api.tickets.list.path}?${new URLSearchParams(filters as any).toString()}`
+export function useTickets(filters?: { 
+  status?: string; 
+  priority?: string; 
+  assignedToId?: string;
+  range?: string;
+  order?: string;
+}) {
+  const params = new URLSearchParams();
+  
+  if (filters?.status) params.set("status", filters.status);
+  if (filters?.priority) params.set("priority", filters.priority);
+  if (filters?.assignedToId) params.set("assignedToId", filters.assignedToId);
+  if (filters?.range) params.set("range", filters.range);
+  if (filters?.order) params.set("order", filters.order);
+  
+  const url = params.toString() 
+    ? `${api.tickets.list.path}?${params.toString()}`
     : api.tickets.list.path;
 
   return useQuery({
@@ -36,6 +50,15 @@ export function useTicket(id: number) {
   });
 }
 
+export function useTotalTickets() {
+  return useQuery({
+    queryKey: [api.tickets.total.path],
+    queryFn: () => fetchApi<{ total: number }>(api.tickets.total.path),
+    retry: 2,
+    staleTime: 30000, // Cache por 30 segundos
+  });
+}
+
 // === MUTATIONS ===
 
 export function useCreateTicket() {
@@ -49,7 +72,10 @@ export function useCreateTicket() {
         body: JSON.stringify(validated),
       });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.tickets.list.path] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.tickets.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.tickets.total.path] });
+    },
   });
 }
 
@@ -76,7 +102,7 @@ export function useAnalyzeTicket() {
   return useMutation({
     mutationFn: async (id: number) => {
       const url = buildUrl(api.tickets.analyze.path, { id });
-      return fetchApi<{ sentiment: number; summary: string; suggestedResponse: string }>(url, {
+      return fetchApi<{ sentiment: number; summary: string; suggestedResponse: string; category: string }>(url, {
         method: api.tickets.analyze.method,
       });
     },

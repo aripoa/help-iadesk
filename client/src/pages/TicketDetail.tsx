@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { useRoute } from "wouter";
 import { PageLayout } from "@/components/layout/PageLayout";
-import { useTicket, useUpdateTicket } from "@/hooks/use-tickets";
+import { useTicket, useUpdateTicket, useAnalyzeTicket } from "@/hooks/use-tickets";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, PriorityBadge } from "@/components/ui/StatusBadge";
-import { ArrowLeft, Loader2, Calendar, MessageSquare } from "lucide-react";
+import { ArrowLeft, Loader2, Calendar, MessageSquare, Sparkles } from "lucide-react";
 import { 
   Select, 
   SelectContent, 
@@ -22,7 +23,14 @@ export default function TicketDetail() {
   const ticketId = params ? Number(params.id) : null;
   const { data: ticket, isLoading, error } = useTicket(ticketId || 0);
   const updateTicket = useUpdateTicket();
+  const analyzeTicket = useAnalyzeTicket();
   const { toast } = useToast();
+  const [analysisResult, setAnalysisResult] = useState<{
+    sentiment: number;
+    summary: string;
+    suggestedResponse: string;
+    category: string;
+  } | null>(null);
 
   const handleStatusChange = (newStatus: string) => {
     if (!ticketId) return;
@@ -45,6 +53,27 @@ export default function TicketDetail() {
         },
       }
     );
+  };
+
+  const handleAnalyze = () => {
+    if (!ticketId) return;
+    
+    analyzeTicket.mutate(ticketId, {
+      onSuccess: (data) => {
+        setAnalysisResult(data);
+        toast({
+          title: "Análise concluída",
+          description: "O chamado foi analisado com sucesso pela IA.",
+        });
+      },
+      onError: (err) => {
+        toast({
+          title: "Erro na análise",
+          description: err.message,
+          variant: "destructive",
+        });
+      },
+    });
   };
 
   if (isLoading) {
@@ -104,6 +133,23 @@ export default function TicketDetail() {
           <div className="flex items-center gap-3">
             <StatusBadge status={ticket.status as any} />
             <PriorityBadge priority={ticket.priority as any} />
+            <Button
+              onClick={handleAnalyze}
+              disabled={analyzeTicket.isPending}
+              className="gap-2"
+            >
+              {analyzeTicket.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Analisando...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" />
+                  Analisar com IA
+                </>
+              )}
+            </Button>
           </div>
         </div>
 
@@ -158,6 +204,65 @@ export default function TicketDetail() {
                 )}
               </CardContent>
             </Card>
+
+            {/* AI Analysis Results */}
+            {analysisResult && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5" />
+                    Análise com IA
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Categoria</label>
+                    <p className="text-sm mt-1 font-medium">{analysisResult.category}</p>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Resumo</label>
+                    <p className="text-sm mt-1 text-muted-foreground whitespace-pre-wrap">
+                      {analysisResult.summary}
+                    </p>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">
+                      Instruções para Resolução
+                    </label>
+                    <div className="mt-1 text-sm text-muted-foreground whitespace-pre-wrap">
+                      {analysisResult.suggestedResponse}
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Sentimento</label>
+                    <div className="mt-1 flex items-center gap-2">
+                      <div className="flex-1 h-2 bg-secondary rounded-full overflow-hidden">
+                        <div
+                          className={`h-full transition-all ${
+                            analysisResult.sentiment >= 0
+                              ? "bg-green-500"
+                              : analysisResult.sentiment >= -50
+                              ? "bg-yellow-500"
+                              : "bg-red-500"
+                          }`}
+                          style={{
+                            width: `${Math.abs(analysisResult.sentiment)}%`,
+                            marginLeft: analysisResult.sentiment < 0 ? "auto" : "0",
+                          }}
+                        />
+                      </div>
+                      <span className="text-xs text-muted-foreground min-w-[40px] text-right">
+                        {analysisResult.sentiment > 0 ? "+" : ""}
+                        {analysisResult.sentiment}
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           {/* Right Column - Sidebar */}

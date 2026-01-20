@@ -62,6 +62,16 @@ export const api = {
           sentiment: z.number(),
           summary: z.string(),
           suggestedResponse: z.string(),
+          category: z.string(),
+        }),
+      },
+    },
+    total: {
+      method: 'GET' as const,
+      path: '/api/tickets/total',
+      responses: {
+        200: z.object({
+          total: z.number(),
         }),
       },
     },

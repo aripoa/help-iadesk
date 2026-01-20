@@ -12,6 +12,14 @@ import KnowledgeBase from "@/pages/KnowledgeBase";
 import Settings from "@/pages/Settings";
 import Landing from "@/pages/Landing";
 import { Loader2 } from "lucide-react";
+import * as Sentry from "@sentry/react";
+
+Sentry.init({
+  dsn: "https://741245e6b6b12a76f0e177e45a06edeb@o4510739836960768.ingest.us.sentry.io/4510739845349376",
+  // Setting this option to true will send default PII data to Sentry.
+  // For example, automatic IP address collection on events
+  sendDefaultPii: true
+});
 
 function Router() {
   const { user, isLoading } = useAuth();
@@ -30,6 +38,7 @@ function Router() {
 
   return (
     <Switch>
+
       <Route path="/" component={Dashboard} />
       <Route path="/tickets/:id" component={TicketDetail} />
       <Route path="/tickets" component={Tickets} />
@@ -41,11 +50,12 @@ function Router() {
   );
 }
 
-function App() {
+function App() {  
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Router />
+
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

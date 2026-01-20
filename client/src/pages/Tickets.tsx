@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PageLayout } from "@/components/layout/PageLayout";
-import { useTickets, useCreateTicket } from "@/hooks/use-tickets";
+import { useTickets, useCreateTicket, useTotalTickets } from "@/hooks/use-tickets";
 import { Link } from "wouter";
 import { 
   Table, 
@@ -20,7 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, PriorityBadge } from "@/components/ui/StatusBadge";
-import { Plus, Search, Filter } from "lucide-react";
+import { Plus, Search, Filter, ChevronLeft, ChevronRight } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertTicketSchema, type InsertTicket } from "@shared/schema";
@@ -43,10 +43,30 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 
+const ITEMS_PER_PAGE = 20;
+
 export default function Tickets() {
   const [search, setSearch] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const { data: tickets, isLoading } = useTickets();
+  const [currentPage, setCurrentPage] = useState(1);
+  const [order, setOrder] = useState<"ASC" | "DESC">("DESC");
+  
+  // Calcula o range baseado na página atual
+  const startRange = (currentPage - 1) * ITEMS_PER_PAGE + 1;
+  const endRange = currentPage * ITEMS_PER_PAGE;
+  const range = `${startRange}-${endRange}`;
+  
+  const { data: tickets, isLoading } = useTickets({ range, order });
+  const { data: totalData, isLoading: isLoadingTotal } = useTotalTickets();
+  const totalTickets = totalData?.total ?? 0;
+  const totalPages = totalTickets > 0 ? Math.ceil(totalTickets / ITEMS_PER_PAGE) : 0;
+  
+  // Se não temos o total ainda, mas retornamos exatamente ITEMS_PER_PAGE tickets,
+  // provavelmente há mais páginas disponíveis
+  const hasMorePages = totalPages > 0 
+    ? currentPage < totalPages 
+    : (tickets?.length ?? 0) >= ITEMS_PER_PAGE;
+  
   const createTicket = useCreateTicket();
   const { toast } = useToast();
   const { user } = useAuth();
@@ -86,7 +106,10 @@ export default function Tickets() {
   const filteredTickets = tickets?.filter(t => 
     t.title.toLowerCase().includes(search.toLowerCase()) || 
     t.description.toLowerCase().includes(search.toLowerCase())
-  );
+  ) ?? [];
+
+  // Debug: verificar valores
+  // console.log('Tickets:', tickets?.length, 'Total:', totalTickets, 'Loading:', isLoading, 'LoadingTotal:', isLoadingTotal);
 
   return (
     <PageLayout>
@@ -251,6 +274,56 @@ export default function Tickets() {
               )}
             </TableBody>
           </Table>
+        </div>
+
+        {/* Pagination Controls */}
+        <div className="flex items-center justify-between gap-4 px-4 py-3 bg-secondary/50 border border-border rounded-xl shadow-sm w-full">
+          <div className="text-sm text-muted-foreground">
+            {isLoadingTotal ? (
+              "Carregando total..."
+            ) : totalTickets > 0 ? (
+              `Mostrando ${startRange}-${Math.min(endRange, totalTickets)} de ${totalTickets} tickets`
+            ) : tickets && tickets.length > 0 ? (
+              `Mostrando ${tickets.length} tickets`
+            ) : (
+              "Nenhum ticket encontrado"
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setCurrentPage(prev => Math.max(1, prev - 1));
+              }}
+              disabled={currentPage === 1 || isLoading}
+              className="gap-1"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Anterior
+            </Button>
+            <div className="text-sm text-muted-foreground px-2 min-w-[100px] text-center">
+              {isLoadingTotal ? (
+                "Carregando..."
+              ) : totalTickets > 0 ? (
+                `Página ${currentPage} de ${totalPages}`
+              ) : (
+                `Página ${currentPage}`
+              )}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setCurrentPage(prev => prev + 1);
+              }}
+              disabled={isLoading || !hasMorePages}
+              className="gap-1"
+            >
+              Próxima
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
       </div>
     </PageLayout>
